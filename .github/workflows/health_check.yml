@@ -22,8 +22,18 @@ jobs:
 
       - name: Install psql
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          # psql je casto uz v obraze runnera; apt sa pouzije len ak chyba a s opakovanim,
+          # lebo prechodne zlyhanie DNS k zrkadlam Ubuntu (11. 11.) inak zhodi cely beh
+          if command -v psql >/dev/null 2>&1; then
+            psql --version
+          else
+            for i in 1 2 3 4; do
+              sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client && break
+              echo "apt pokus $i zlyhal, cakam $((i * 20))s"
+              sleep $((i * 20))
+            done
+            command -v psql >/dev/null
+          fi
 
       - name: Run health checks
         env:
@@ -40,7 +50,7 @@ jobs:
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -f health_report.txt ] || echo "Kontrola zdravia zlyhala bez reportu." > health_report.txt
+          [ -f health_report.txt ] || echo "Kontrola zdravia sa nedokoncila (padla pred vyhodnotenim). Casto ide o vypadok prostredia runnera, nie o problem s datami. Pozri log." > health_report.txt
           printf '\n\nLog: %s\n' "$RUN_URL" >> health_report.txt
           head -c 3500 health_report.txt > health_msg.txt
           curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \

@@ -25,8 +25,18 @@ jobs:
 
       - name: Install psql
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          # psql je casto uz v obraze runnera; apt sa pouzije len ak chyba a s opakovanim,
+          # lebo prechodne zlyhanie DNS k zrkadlam Ubuntu (11. 11.) inak zhodi cely beh
+          if command -v psql >/dev/null 2>&1; then
+            psql --version
+          else
+            for i in 1 2 3 4; do
+              sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client && break
+              echo "apt pokus $i zlyhal, cakam $((i * 20))s"
+              sleep $((i * 20))
+            done
+            command -v psql >/dev/null
+          fi
 
       - name: Download sync state
         uses: actions/cache/restore@v4
