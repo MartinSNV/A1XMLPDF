@@ -32,3 +32,7 @@ rpo2.sql.gz
 sync_rpo_fo.ps1
 rpo2.sql
 __pycache__/
+
+# Lokálne nastavenia a tokeny (nikdy necommitovať)
+.claude/settings.local.json
+.nf_token
